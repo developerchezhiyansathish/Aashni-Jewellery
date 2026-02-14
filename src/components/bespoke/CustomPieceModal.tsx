@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 // Form Schema
 const formSchema = z.object({
@@ -112,7 +112,7 @@ export default function CustomPieceModal({ open, onClose, product }: CustomPiece
           {/* Form */}
           <div className="p-6 space-y-4">
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              
+
               {/* Name */}
               <div className="space-y-1">
                 <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -172,8 +172,8 @@ export default function CustomPieceModal({ open, onClose, product }: CustomPiece
                 )}
               </div>
 
-               {/* DOB & Anniversary */}
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* DOB & Anniversary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Date of Birth <span className="text-red-500">*</span>

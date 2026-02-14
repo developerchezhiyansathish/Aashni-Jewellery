@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useRef, useMemo } from 'react'
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -616,15 +616,63 @@ export default function AdminDashboard() {
     } catch { }
   }, [selectedPage, selectedSection])
 
+  const checkAuth = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/auth/session')
+      const data = await response.json()
+
+      if (data.authenticated) {
+        setAdmin(data.admin)
+      } else {
+        router.push('/admin/login')
+      }
+    } catch (error) {
+      router.push('/admin/login')
+    } finally {
+      setLoading(false)
+    }
+  }, [router])
+
+  const loadImages = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/admin/images?section=${selectedSection}`)
+      const data = await response.json()
+      setImages(data.images || [])
+
+      // For dynamic sections, generate keys based on existing images
+      const currentSection = SECTIONS.find(s => s.id === selectedSection)
+      if (currentSection?.allowAdd) {
+        let existingKeys = (data.images || []).map((img: SiteImage) => img.imageKey)
+        const defaultCount = currentSection.defaultCount || 6
+        const prefix = selectedSection === 'new-arrivals' ? 'product' : selectedSection === 'hero' ? 'slide' : 'collection'
+        // Normalize numeric order for slide-*, collection-*, and product-* keys
+        if (existingKeys.length > 0 && (prefix === 'slide' || prefix === 'collection' || prefix === 'product')) {
+          existingKeys = existingKeys
+            .map((k: string) => ({ key: k, idx: parseInt((k.match(/(\d+)/)?.[1] || '0'), 10) }))
+            .sort((a: { key: string; idx: number }, b: { key: string; idx: number }) => a.idx - b.idx)
+            .map((item: { key: string; idx: number }) => item.key)
+        }
+        const keysToShow = existingKeys.length > 0
+          ? existingKeys
+          : Array.from({ length: defaultCount }, (_, i) => `${prefix}-${i + 1}`)
+        setImageKeys(keysToShow)
+      } else {
+        setImageKeys(currentSection?.keys || [])
+      }
+    } catch (error) {
+      console.error('Failed to load images:', error)
+    }
+  }, [selectedSection, SECTIONS])
+
   useEffect(() => {
     checkAuth()
-  }, [])
+  }, [checkAuth])
 
   useEffect(() => {
     if (admin) {
       loadImages()
     }
-  }, [selectedSection, admin])
+  }, [selectedSection, admin, loadImages])
 
   useEffect(() => {
     if (selectedSection === 'featured-collections' && images.length > 0) {
@@ -702,53 +750,7 @@ export default function AdminDashboard() {
     })
   }, [images, selectedSection])
 
-  const checkAuth = async () => {
-    try {
-      const response = await fetch('/api/admin/auth/session')
-      const data = await response.json()
 
-      if (data.authenticated) {
-        setAdmin(data.admin)
-      } else {
-        router.push('/admin/login')
-      }
-    } catch (error) {
-      router.push('/admin/login')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadImages = async () => {
-    try {
-      const response = await fetch(`/api/admin/images?section=${selectedSection}`)
-      const data = await response.json()
-      setImages(data.images || [])
-
-      // For dynamic sections, generate keys based on existing images
-      const currentSection = SECTIONS.find(s => s.id === selectedSection)
-      if (currentSection?.allowAdd) {
-        let existingKeys = (data.images || []).map((img: SiteImage) => img.imageKey)
-        const defaultCount = currentSection.defaultCount || 6
-        const prefix = selectedSection === 'new-arrivals' ? 'product' : selectedSection === 'hero' ? 'slide' : 'collection'
-        // Normalize numeric order for slide-*, collection-*, and product-* keys
-        if (existingKeys.length > 0 && (prefix === 'slide' || prefix === 'collection' || prefix === 'product')) {
-          existingKeys = existingKeys
-            .map((k: string) => ({ key: k, idx: parseInt((k.match(/(\d+)/)?.[1] || '0'), 10) }))
-            .sort((a: { key: string; idx: number }, b: { key: string; idx: number }) => a.idx - b.idx)
-            .map((item: { key: string; idx: number }) => item.key)
-        }
-        const keysToShow = existingKeys.length > 0
-          ? existingKeys
-          : Array.from({ length: defaultCount }, (_, i) => `${prefix}-${i + 1}`)
-        setImageKeys(keysToShow)
-      } else {
-        setImageKeys(currentSection?.keys || [])
-      }
-    } catch (error) {
-      console.error('Failed to load images:', error)
-    }
-  }
 
   const getSectionPrefix = (section: string) => {
     return section === 'new-arrivals' ? 'product' : section === 'hero' ? 'slide' : 'collection'
@@ -1720,7 +1722,7 @@ export default function AdminDashboard() {
     }
     window.addEventListener('dragover', onDragOver, { passive: false })
     return () => window.removeEventListener('dragover', onDragOver)
-  }, [selectedSection])
+  }, [selectedSection, SECTIONS])
 
   const currentSection = SECTIONS.find(s => s.id === selectedSection)
 

@@ -38,18 +38,17 @@ export default function ProductDetailModal({
   onClose,
   product,
 }: ProductDetailModalProps) {
-  if (!open) return null;
-
-  const metadataEntries = Object.entries(product.metadata || {})
-    .filter(([key, value]) => value !== null && value !== "")
-    .filter(([key]) => !HIDDEN_KEYS.includes(key));
-
-
   const [openCustomPiece, setOpenCustomPiece] = useState(false);
 
   const onOpenCustomPiece = () => {
     setOpenCustomPiece(true);
   };
+
+  if (!open) return null;
+
+  const metadataEntries = Object.entries(product.metadata || {})
+    .filter(([key, value]) => value !== null && value !== "")
+    .filter(([key]) => !HIDDEN_KEYS.includes(key));
 
   const handleShare = (platform: string) => {
     const url = window.location.href;
@@ -140,7 +139,7 @@ export default function ProductDetailModal({
             {/* Specifications */}
             {metadataEntries.length > 0 && (
               <div className="mb-6 m-2">
-                <h3 className="text-xs tracking-[0.35em] uppercase text-gray-400 mb-4">
+                <h3 className="text-sm tracking-[0.35em] uppercase text-gray-400 mb-4">
                   Specifications
                 </h3>
 

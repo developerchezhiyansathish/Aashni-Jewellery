@@ -98,7 +98,7 @@
     "@types/nodemailer": "^7.0.9",
     "dotenv": "^17.2.3",
     "eslint": "^8",
-    "eslint-config-next": "^16.1.6",
+    "eslint-config-next": "^14.2.3",
     "prisma": "^5.8.1"
   }
 }
